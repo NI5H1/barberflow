@@ -1,0 +1,261 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ============================================
+   VARIABLES CSS PARA TEMAS
+   ============================================ */
+:root {
+  /* Modo CLARO (default sin clase dark) */
+  --surface: #ffffff;
+  --surface-alt: #f9fafb;
+  --surface-raised: #f3f4f6;
+  --text-primary: #111827;
+  --text-secondary: #4b5563;
+  --text-muted: #9ca3af;
+  --border: #e5e7eb;
+  --border-strong: #d1d5db;
+}
+
+.dark {
+  /* Modo OSCURO */
+  --surface: #0b0f17;
+  --surface-alt: #111827;
+  --surface-raised: #1f2937;
+  --text-primary: #f1f5f9;
+  --text-secondary: #cbd5e1;
+  --text-muted: #64748b;
+  --border: #1e293b;
+  --border-strong: #334155;
+}
+
+/* ============================================
+   ESTILOS BASE
+   ============================================ */
+@layer base {
+  html {
+    @apply antialiased;
+    background-color: var(--surface);
+    color: var(--text-primary);
+  }
+  
+  body {
+    @apply font-sans;
+  }
+
+  /* Scrollbar personalizada */
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: var(--surface); }
+  ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 4px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+}
+
+/* ============================================
+   COMPONENTES REUTILIZABLES
+   ============================================ */
+@layer components {
+  .btn-primary {
+    @apply inline-flex items-center justify-center px-4 py-2 rounded-lg
+           bg-brand-500 text-white font-semibold
+           hover:bg-brand-600 transition-colors shadow-glow;
+  }
+  
+  .btn-ghost {
+    @apply inline-flex items-center justify-center px-4 py-2 rounded-lg
+           transition-colors;
+    color: var(--text-secondary);
+  }
+  
+  .btn-ghost:hover {
+    background-color: var(--surface-raised);
+    color: var(--text-primary);
+  }
+  
+  .card {
+    @apply rounded-xl p-6 shadow-lg animate-fade-in;
+    background-color: var(--surface-alt);
+    border: 1px solid var(--border);
+  }
+  
+  .input {
+    @apply w-full px-4 py-2 rounded-lg
+           focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent;
+    background-color: var(--surface-raised);
+    border: 1px solid var(--border);
+    color: var(--text-primary);
+  }
+  
+  .input::placeholder {
+    color: var(--text-muted);
+  }
+  
+  /* Tablas optimizadas */
+  table {
+    color: var(--text-primary);
+    border-collapse: separate;
+    border-spacing: 0;
+  }
+  
+  thead {
+    background-color: var(--surface-raised);
+    border-bottom: 2px solid var(--border-strong);
+  }
+  
+  thead th {
+    border-bottom: 2px solid var(--border-strong);
+  }
+  
+  tbody tr {
+    border-bottom: 1px solid var(--border);
+    transition: background-color 0.2s ease;
+  }
+  
+  tbody tr:last-child {
+    border-bottom: none;
+  }
+  
+  tbody tr:hover {
+    background-color: var(--surface-raised);
+  }
+  
+  /* Líneas divisorias sutiles */
+  .divide-y {
+    --divide-opacity: 1;
+  }
+  
+  .divide-y > :not([hidden]) ~ :not([hidden]) {
+    border-top: 1px solid var(--border);
+    border-color: var(--border);
+  }
+  
+  /* Textos dinámicos */
+  .text-primary {
+    color: var(--text-primary);
+  }
+  
+  .text-secondary {
+    color: var(--text-secondary);
+  }
+  
+  .text-muted {
+    color: var(--text-muted);
+  }
+  
+  /* Fondos dinámicos */
+  .bg-surface {
+    background-color: var(--surface);
+  }
+  
+  .bg-surface-alt {
+    background-color: var(--surface-alt);
+  }
+  
+  .bg-surface-raised {
+    background-color: var(--surface-raised);
+  }
+  
+  /* Bordes dinámicos */
+  .border-default {
+    border-color: var(--border);
+  }
+  
+  .border-strong {
+    border-color: var(--border-strong);
+  }
+}
+
+/* ============================================
+   UTILIDADES DE TEXTO Y FONDO
+   ============================================ */
+@layer utilities {
+  .text-primary {
+    color: var(--text-primary);
+  }
+  
+  .text-secondary {
+    color: var(--text-secondary);
+  }
+  
+  .text-muted {
+    color: var(--text-muted);
+  }
+  
+  .bg-surface {
+    background-color: var(--surface);
+  }
+  
+  .bg-surface-alt {
+    background-color: var(--surface-alt);
+  }
+  
+  .bg-surface-raised {
+    background-color: var(--surface-raised);
+  }
+  
+  .border-default {
+    border-color: var(--border);
+  }
+  
+  .border-strong {
+    border-color: var(--border-strong);
+  }
+
+  /* Títulos de modales - visibles en ambos modos */
+  .modal-title {
+    color: var(--text-primary) !important;
+  }
+
+  /* Asegurar que los h2/h3 dentro de modales sean visibles */
+  .modal-content h2,
+  .modal-content h3 {
+    color: var(--text-primary) !important;
+  }
+
+  /* Fix para el header del modal */
+  [id$="-modal"] h2,
+  [id$="-modal"] .text-xl,
+  [id$="-modal"] .text-lg {
+    color: var(--text-primary) !important;
+  }
+}
+
+/* ============================================
+   TRANSICIONES SUAVES
+   ============================================ */
+* {
+  transition: background-color 0.3s ease, border-color 0.3s ease, color 0.2s ease;
+}
+
+input, button, a, .modal-content {
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.2s ease, opacity 0.2s ease;
+}
+
+/* Modo claro - Títulos de modales en negro */
+:root:not(.dark) .modal h2,
+:root:not(.dark) #barber-modal h2,
+:root:not(.dark) #client-modal h2,
+:root:not(.dark) #appointment-modal h2,
+:root:not(.dark) [id$="-modal"] h2 {
+  color: #000000 !important;
+}
+
+/* Modo claro - Badges más oscuros */
+:root:not(.dark) .bg-amber-500\/10 {
+  background-color: rgba(245, 158, 11, 0.2) !important;
+}
+
+:root:not(.dark) .text-amber-700 {
+  color: #b45309 !important;
+}
+
+:root:not(.dark) .text-blue-700 {
+  color: #1d4ed8 !important;
+}
+
+:root:not(.dark) .text-emerald-700 {
+  color: #047857 !important;
+}
+
+:root:not(.dark) .text-red-700 {
+  color: #b91c1c !important;
+}

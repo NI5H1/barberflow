@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BarberFlow — Iniciar sesión</title>
+  <link href="/dist/output.css" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter&family=Bebas+Neue&display=swap" rel="stylesheet" />
+  <link rel="shortcut icon" href="assets/logo.svg" type="image/x-icon">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body class="min-h-screen flex items-center justify-center bg-surface p-4">
+  <form id="login-form" class="card w-full max-w-md space-y-5">
+    <div class="text-center">
+      <img src="/assets/logo.svg" alt="BarberFlow" class="w-16 h-16 mx-auto rounded-xl object-contain mb-4" />
+      <h1 class="mt-4 font-display text-3xl tracking-wider text-slate-100">BARBER<span class="text-brand-400">FLOW</span></h1>
+      <p class="text-sm text-slate-400 mt-1">Inicia sesión en tu barbería</p>
+    </div>
+
+    <div>
+      <label class="block text-sm text-slate-300 mb-1">Email</label>
+      <input type="email" name="email" required class="input" placeholder="tu@barberia.com" />
+    </div>
+    <div>
+      <label class="block text-sm text-slate-300 mb-1">Contraseña</label>
+      <input type="password" name="password" required class="input" placeholder="••••••••" />
+    </div>
+    <div class="flex items-center justify-between">
+      <a href="/forgot-password.html" class="text-sm text-brand-400 hover:text-brand-300">¿Olvidaste tu contraseña?</a>
+    </div>
+    <button type="submit" class="btn-primary w-full">Entrar</button>
+    <p id="login-error" class="text-sm text-red-400 hidden"></p>
+  </form>
+
+  <script type="module">
+    import { signIn } from "/js/auth.js";
+    document.getElementById("login-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const err = document.getElementById("login-error");
+      try {
+        await signIn(fd.get("email"), fd.get("password"));
+        window.location.href = "/dashboard.html";
+      } catch (ex) {
+        err.textContent = ex.message;
+        err.classList.remove("hidden");
+      }
+    });
+  </script>
+</body>
+</html>
