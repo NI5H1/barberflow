@@ -10,6 +10,7 @@ export default defineConfig({
         appointments: resolve(__dirname, 'appointments.html'),
         barberos: resolve(__dirname, 'barberos.html'),
         clients: resolve(__dirname, 'clients.html'),
+        services: resolve(__dirname, 'services.html'),
         calendar: resolve(__dirname, 'calendar.html'),
         reports: resolve(__dirname, 'reports.html'),
         settings: resolve(__dirname, 'settings.html'),

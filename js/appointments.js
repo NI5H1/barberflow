@@ -11,7 +11,8 @@ import {
 
 let currentShop = null;
 let barbers = [];
-let clients = []; // 🆕 Lista de clientes
+let clients = [];
+let services = []; // 🆕 Lista de servicios
 let allAppointments = [];
 
 // ============================================
@@ -32,8 +33,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     currentShop = await getOrCreateBarbershop(session.user.id);
     console.log("✅ Barbería:", currentShop);
 
-    // 🆕 Cargar barberos y clientes en paralelo
-    await Promise.all([loadBarbers(), loadClients()]);
+    // 🆕 Cargar barberos, clientes y servicios en paralelo
+    await Promise.all([loadBarbers(), loadClients(), loadServices()]);
     await loadAppointments();
     bindEvents();
     
@@ -63,7 +64,6 @@ async function loadBarbers() {
   }
 }
 
-// 🆕 Cargar clientes para el dropdown
 async function loadClients() {
   try {
     const { data, error } = await supabase
@@ -78,6 +78,25 @@ async function loadClients() {
   } catch (error) {
     console.error("Error cargando clientes:", error);
     clients = [];
+  }
+}
+
+// 🆕 Cargar servicios para el dropdown
+async function loadServices() {
+  try {
+    const { data, error } = await supabase
+      .from("services")
+      .select("id, name, price, duration_minutes")
+      .eq("shop_id", currentShop.id)
+      .eq("is_active", true)
+      .order("name");
+
+    if (error) throw error;
+    services = data || [];
+    console.log(`✅ Servicios cargados: ${services.length}`);
+  } catch (error) {
+    console.error("Error cargando servicios:", error);
+    services = [];
   }
 }
 
@@ -158,7 +177,7 @@ function renderAppointments() {
       <td class="px-4 py-3 text-sm text-secondary">${a.barbers?.name || '<span class="text-muted italic">Sin asignar</span>'}</td>
       <td class="px-4 py-3 text-sm text-secondary">${formatDateTime(a.starts_at)}</td>
       <td class="px-4 py-3 text-sm text-secondary">${a.service || "—"}</td>
-      <td class="px-4 py-3 text-sm text-secondary">${a.price ? '$' + a.price : "—"}</td>
+      <td class="px-4 py-3 text-sm text-secondary">${a.price ? '$' + parseFloat(a.price).toFixed(2) : "—"}</td>
       <td class="px-4 py-3">${statusBadge(a.status)}</td>
       <td class="px-4 py-3 text-right">
         <div class="inline-flex gap-1">
@@ -192,21 +211,23 @@ function renderAppointments() {
 // ============================================
 function getFormHTML(appointment = null) {
   const isEdit = !!appointment;
+  
   const barberOptions = barbers
-    .map(
-      (b) => `<option value="${b.id}" ${appointment?.barber_id === b.id ? "selected" : ""}>${b.name}</option>`
-    )
+    .map((b) => `<option value="${b.id}" ${appointment?.barber_id === b.id ? "selected" : ""}>${b.name}</option>`)
     .join("");
 
-  // 🆕 Opciones de clientes para el dropdown
   const clientOptions = clients
     .map((c) => `<option value="${c.id}">${c.name} ${c.phone ? '- ' + c.phone : ''}</option>`)
+    .join("");
+
+  // 🆕 Opciones de servicios
+  const serviceOptions = services
+    .map(s => `<option value="${s.id}" data-price="${s.price}" data-duration="${s.duration_minutes}" data-name="${s.name}" ${appointment?.service_id === s.id ? 'selected' : ''}>${s.name} - $${parseFloat(s.price).toFixed(2)}</option>`)
     .join("");
 
   let fechaValue = "";
   let horaValue = "";
   let duracionMin = 30;
-  let selectedClientId = ""; // 🆕 ID del cliente seleccionado
   
   if (appointment && appointment.starts_at) {
     const start = new Date(appointment.starts_at);
@@ -216,13 +237,12 @@ function getFormHTML(appointment = null) {
     
     fechaValue = `${start.getFullYear()}-${String(start.getMonth() + 1).padStart(2, '0')}-${String(start.getDate()).padStart(2, '0')}`;
     horaValue = `${String(start.getHours()).padStart(2, '0')}:${String(start.getMinutes()).padStart(2, '0')}`;
-    selectedClientId = appointment.client_id || ""; // 🆕
   }
 
   return `
     <form id="appointment-form" class="space-y-4">
       
-      <!--  SELECTOR DE CLIENTE EXISTENTE -->
+      <!-- SELECTOR DE CLIENTE EXISTENTE -->
       <div>
         <label class="block text-sm text-secondary mb-1">Buscar cliente existente</label>
         <select id="client-select" class="input">
@@ -258,15 +278,23 @@ function getFormHTML(appointment = null) {
           <input type="time" name="hora" value="${horaValue}" class="input" required />
         </div>
         <div>
-          <label class="block text-sm text-secondary mb-1">Duración</label>
-          <select name="duracion" class="input">
-            <option value="15" ${duracionMin === 15 ? "selected" : ""}>15 min</option>
-            <option value="30" ${duracionMin === 30 ? "selected" : ""}>30 min</option>
-            <option value="45" ${duracionMin === 45 ? "selected" : ""}>45 min</option>
-            <option value="60" ${duracionMin === 60 ? "selected" : ""}>1 hora</option>
-            <option value="90" ${duracionMin === 90 ? "selected" : ""}>1.5 horas</option>
-            <option value="120" ${duracionMin === 120 ? "selected" : ""}>2 horas</option>
+          <label class="block text-sm text-secondary mb-1">Duración (min)</label>
+          <input type="number" name="duracion" id="service-duration" value="${appointment?.duration_minutes || duracionMin}" class="input" min="5" />
+        </div>
+      </div>
+
+      <!-- 🆕 SECCIÓN DE SERVICIOS -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-sm text-secondary mb-1">Servicio predefinido</label>
+          <select id="service-select" class="input">
+            <option value="">-- Otro / Personalizado --</option>
+            ${serviceOptions}
           </select>
+        </div>
+        <div>
+          <label class="block text-sm text-secondary mb-1">Nombre del servicio (si es personalizado)</label>
+          <input type="text" name="service_manual" id="service-manual" value="${appointment?.service && !appointment.service_id ? appointment.service : ''}" class="input" placeholder="Ej: Corte especial" />
         </div>
       </div>
 
@@ -279,14 +307,9 @@ function getFormHTML(appointment = null) {
           </select>
         </div>
         <div>
-          <label class="block text-sm text-secondary mb-1">Servicio</label>
-          <input type="text" name="service" value="${appointment?.service || ""}" class="input" placeholder="Corte, Barba, etc." />
+          <label class="block text-sm text-secondary mb-1">Precio ($)</label>
+          <input type="number" step="0.01" min="0" name="price" id="service-price" value="${appointment?.price || ""}" class="input" placeholder="0.00" />
         </div>
-      </div>
-
-      <div>
-        <label class="block text-sm text-secondary mb-1">Precio ($)</label>
-        <input type="number" step="0.01" min="0" name="price" value="${appointment?.price || ""}" class="input" placeholder="0.00" />
       </div>
 
       <div>
@@ -313,7 +336,7 @@ function openCreateModal() {
     size: "lg",
   });
 
-  // 🆕 Lógica de autocompletado de cliente
+  // Lógica de autocompletado de cliente
   const clientSelect = modal.querySelector("#client-select");
   clientSelect.addEventListener("change", (e) => {
     const selectedClient = clients.find(c => c.id === e.target.value);
@@ -325,17 +348,37 @@ function openCreateModal() {
       nameInput.value = selectedClient.name;
       phoneInput.value = selectedClient.phone || "";
       emailInput.value = selectedClient.email || "";
-      
-      // Efecto visual de autocompletado
       [nameInput, phoneInput, emailInput].forEach(input => {
         input.classList.add('ring-2', 'ring-brand-500/50');
         setTimeout(() => input.classList.remove('ring-2', 'ring-brand-500/50'), 500);
       });
     } else {
-      // Limpiar campos si selecciona "Escribir manualmente"
       nameInput.value = "";
       phoneInput.value = "";
       emailInput.value = "";
+    }
+  });
+
+  // 🆕 Lógica de autocompletado de servicio
+  const serviceSelect = modal.querySelector("#service-select");
+  const priceInput = modal.querySelector("#service-price");
+  const durationInput = modal.querySelector("#service-duration");
+  const manualServiceInput = modal.querySelector("#service-manual");
+
+  serviceSelect.addEventListener("change", (e) => {
+    const selectedOption = e.target.options[e.target.selectedIndex];
+    if (selectedOption.value) {
+      priceInput.value = selectedOption.dataset.price;
+      durationInput.value = selectedOption.dataset.duration;
+      manualServiceInput.value = ""; // Limpiar manual si se elige predefinido
+      
+      [priceInput, durationInput].forEach(input => {
+        input.classList.add('ring-2', 'ring-brand-500/50');
+        setTimeout(() => input.classList.remove('ring-2', 'ring-brand-500/50'), 500);
+      });
+    } else {
+      priceInput.value = "";
+      durationInput.value = "30";
     }
   });
 
@@ -354,13 +397,13 @@ function openEditModal(appointmentId) {
     size: "lg",
   });
 
-  // 🆕 Si ya tiene un client_id, preseleccionarlo en el dropdown
+  // Preseleccionar cliente si existe
   if (appointment.client_id) {
     const clientSelect = modal.querySelector("#client-select");
     clientSelect.value = appointment.client_id;
   }
 
-  // Lógica de autocompletado (igual que en crear)
+  // Lógica de autocompletado de cliente
   const clientSelect = modal.querySelector("#client-select");
   clientSelect.addEventListener("change", (e) => {
     const selectedClient = clients.find(c => c.id === e.target.value);
@@ -379,6 +422,24 @@ function openEditModal(appointmentId) {
     }
   });
 
+  // 🆕 Lógica de autocompletado de servicio (igual que en crear)
+  const serviceSelect = modal.querySelector("#service-select");
+  const priceInput = modal.querySelector("#service-price");
+  const durationInput = modal.querySelector("#service-duration");
+  const manualServiceInput = modal.querySelector("#service-manual");
+
+  serviceSelect.addEventListener("change", (e) => {
+    const selectedOption = e.target.options[e.target.selectedIndex];
+    if (selectedOption.value) {
+      priceInput.value = selectedOption.dataset.price;
+      durationInput.value = selectedOption.dataset.duration;
+      manualServiceInput.value = "";
+    } else {
+      priceInput.value = "";
+      durationInput.value = "30";
+    }
+  });
+
   modal.querySelector("#appointment-form").addEventListener("submit", (e) => handleUpdate(e, appointmentId));
   openModal("appointment-modal");
 }
@@ -388,18 +449,9 @@ function openEditModal(appointmentId) {
 // ============================================
 function validateAppointment(form) {
   return validateForm(form, {
-    client_name: { 
-      required: true, 
-      message: "El nombre del cliente es obligatorio" 
-    },
-    fecha: { 
-      required: true, 
-      message: "La fecha es obligatoria" 
-    },
-    hora: { 
-      required: true, 
-      message: "La hora es obligatoria" 
-    },
+    client_name: { required: true, message: "El nombre del cliente es obligatorio" },
+    fecha: { required: true, message: "La fecha es obligatoria" },
+    hora: { required: true, message: "La hora es obligatoria" },
     price: {
       custom: (v) => !v || parseFloat(v) >= 0,
       message: "El precio no puede ser negativo",
@@ -434,18 +486,25 @@ async function handleCreate(e) {
   const startsAt = new Date(`${fecha}T${hora}`);
   const endsAt = new Date(startsAt.getTime() + duracionMin * 60 * 1000);
   
-  // 🆕 Obtener el client_id del dropdown
   const clientId = form.querySelector("#client-select").value || null;
+  
+  // 🆕 Lógica de servicio
+  const serviceId = form.querySelector("#service-select").value || null;
+  const serviceName = serviceId 
+    ? services.find(s => s.id === serviceId)?.name 
+    : (form.querySelector("#service-manual").value.trim() || null);
 
   const payload = {
     shop_id: currentShop.id,
-    client_id: clientId, // 🆕 Vínculo relacional
+    client_id: clientId,
     client_name: fd.get("client_name").trim(),
     client_phone: fd.get("client_phone").trim() || null,
     client_email: fd.get("client_email").trim() || null,
     barber_id: fd.get("barber_id") || null,
-    service: fd.get("service").trim() || null,
+    service_id: serviceId, // 🆕
+    service: serviceName,  // 🆕
     price: fd.get("price") ? parseFloat(fd.get("price")) : null,
+    duration_minutes: duracionMin, // 🆕
     starts_at: startsAt.toISOString(),
     ends_at: endsAt.toISOString(),
     notes: fd.get("notes").trim() || null,
@@ -492,17 +551,24 @@ async function handleUpdate(e, id) {
   const startsAt = new Date(`${fecha}T${hora}`);
   const endsAt = new Date(startsAt.getTime() + duracionMin * 60 * 1000);
   
-  //  Obtener el client_id del dropdown
   const clientId = form.querySelector("#client-select").value || null;
+  
+  // 🆕 Lógica de servicio
+  const serviceId = form.querySelector("#service-select").value || null;
+  const serviceName = serviceId 
+    ? services.find(s => s.id === serviceId)?.name 
+    : (form.querySelector("#service-manual").value.trim() || null);
 
   const payload = {
-    client_id: clientId, // 🆕
+    client_id: clientId,
     client_name: fd.get("client_name").trim(),
     client_phone: fd.get("client_phone").trim() || null,
     client_email: fd.get("client_email").trim() || null,
     barber_id: fd.get("barber_id") || null,
-    service: fd.get("service").trim() || null,
+    service_id: serviceId, // 🆕
+    service: serviceName,  // 🆕
     price: fd.get("price") ? parseFloat(fd.get("price")) : null,
+    duration_minutes: duracionMin, // 🆕
     starts_at: startsAt.toISOString(),
     ends_at: endsAt.toISOString(),
     notes: fd.get("notes").trim() || null,
